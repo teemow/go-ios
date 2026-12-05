@@ -99,6 +99,13 @@ func (device *DeviceEntry) SupportsRsd() bool {
 	return device.Rsd != nil
 }
 
+// TunnelOnly reports whether the device is reached through its tunnel alone,
+// with no usbmuxd device behind it (a network-paired device over Wi-Fi):
+// lockdown services then go through their RSD shims.
+func (device *DeviceEntry) TunnelOnly() bool {
+	return device.SupportsRsd() && device.DeviceID == 0
+}
+
 // ListDevices returns a DeviceList containing data about all
 // currently connected iOS devices
 func (muxConn *UsbMuxConnection) ListDevices() (DeviceList, error) {

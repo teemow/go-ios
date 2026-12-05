@@ -62,7 +62,13 @@ func (c *Connection) Close() {
 }
 
 func New(device ios.DeviceEntry) (*Connection, error) {
-	deviceConn, err := ios.ConnectToService(device, serviceName)
+	var deviceConn ios.DeviceConnectionInterface
+	var err error
+	if device.TunnelOnly() {
+		deviceConn, err = ios.ConnectToShimService(device, serviceName+".shim.remote")
+	} else {
+		deviceConn, err = ios.ConnectToService(device, serviceName)
+	}
 	if err != nil {
 		return &Connection{}, err
 	}

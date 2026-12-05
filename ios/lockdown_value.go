@@ -154,6 +154,19 @@ func (lockDownConn *LockDownConnection) GetValues() (GetAllValuesResponse, error
 
 // GetProductVersion gets the iOS version of a device
 func GetProductVersion(device DeviceEntry) (*semver.Version, error) {
+	if device.TunnelOnly() {
+		conn, err := ConnectToShimService(device, "com.apple.mobile.lockdown.remote.trusted")
+		if err != nil {
+			return &semver.Version{}, err
+		}
+		lockdown := NewLockDownConnection(conn)
+		defer lockdown.Close()
+		version, err := lockdown.GetProductVersion()
+		if err != nil {
+			return &semver.Version{}, err
+		}
+		return semver.NewVersion(version)
+	}
 	lockdownConnection, err := ConnectLockdownWithSession(device)
 	if err != nil {
 		return &semver.Version{}, err
