@@ -154,20 +154,7 @@ func (lockDownConn *LockDownConnection) GetValues() (GetAllValuesResponse, error
 
 // GetProductVersion gets the iOS version of a device
 func GetProductVersion(device DeviceEntry) (*semver.Version, error) {
-	if device.TunnelOnly() {
-		conn, err := ConnectToShimService(device, "com.apple.mobile.lockdown.remote.trusted")
-		if err != nil {
-			return &semver.Version{}, err
-		}
-		lockdown := NewLockDownConnection(conn)
-		defer lockdown.Close()
-		version, err := lockdown.GetProductVersion()
-		if err != nil {
-			return &semver.Version{}, err
-		}
-		return semver.NewVersion(version)
-	}
-	lockdownConnection, err := ConnectLockdownWithSession(device)
+	lockdownConnection, err := connectLockdownForValues(device)
 	if err != nil {
 		return &semver.Version{}, err
 	}
@@ -180,11 +167,26 @@ func GetProductVersion(device DeviceEntry) (*semver.Version, error) {
 	return v, err
 }
 
+// connectLockdownForValues connects to lockdown to read the device's values. A device reached
+// through its tunnel alone (TunnelOnly) is in no usbmuxd device list: its values come from the
+// tunnel's trusted lockdown service, which needs no session. Any other device gets a usbmuxd
+// lockdown session.
+func connectLockdownForValues(device DeviceEntry) (*LockDownConnection, error) {
+	if device.TunnelOnly() {
+		conn, err := ConnectToShimService(device, "com.apple.mobile.lockdown.remote.trusted")
+		if err != nil {
+			return nil, err
+		}
+		return NewLockDownConnection(conn), nil
+	}
+	return ConnectLockdownWithSession(device)
+}
+
 // GetWifiMac gets the static MAC address of the device WiFi.
 // note: this does not report the dynamic MAC if you enable the
 // "automatic WiFi address" feature.
 func GetWifiMac(device DeviceEntry) (string, error) {
-	lockdownConnection, err := ConnectLockdownWithSession(device)
+	lockdownConnection, err := connectLockdownForValues(device)
 	if err != nil {
 		return "", err
 	}
@@ -269,7 +271,7 @@ func getAllValuesResponseFromBytes(plistBytes []byte) GetAllValuesResponse {
 
 // GetValuesPlist returns the full lockdown values response as a map, so it can be converted to JSON easily.
 func GetValuesPlist(device DeviceEntry) (map[string]interface{}, error) {
-	lockdownConnection, err := ConnectLockdownWithSession(device)
+	lockdownConnection, err := connectLockdownForValues(device)
 	if err != nil {
 		return map[string]interface{}{}, err
 	}
@@ -295,7 +297,7 @@ func GetValuesPlist(device DeviceEntry) (map[string]interface{}, error) {
 
 // GetValues returns all values of deviceInformation from lockdown
 func GetValues(device DeviceEntry) (GetAllValuesResponse, error) {
-	lockdownConnection, err := ConnectLockdownWithSession(device)
+	lockdownConnection, err := connectLockdownForValues(device)
 	if err != nil {
 		return GetAllValuesResponse{}, err
 	}

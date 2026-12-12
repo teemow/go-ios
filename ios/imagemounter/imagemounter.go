@@ -17,6 +17,16 @@ const serviceName string = "com.apple.mobile.mobile_image_mounter"
 
 const logModule = "go-ios/imagemounter"
 
+// connectToImageMounter connects to the mobile_image_mounter service. A device reached through
+// its tunnel alone (TunnelOnly) is in no usbmuxd device list: the service is its RSD shim on the
+// tunnel then.
+func connectToImageMounter(device ios.DeviceEntry) (ios.DeviceConnectionInterface, error) {
+	if device.TunnelOnly() {
+		return ios.ConnectToShimService(device, serviceName+".shim.remote")
+	}
+	return ios.ConnectToService(device, serviceName)
+}
+
 // DeveloperDiskImageMounter to mobile image mounter
 type DeveloperDiskImageMounter struct {
 	deviceConn ios.DeviceConnectionInterface
@@ -366,7 +376,7 @@ func sendUploadRequest(plistRw ios.PlistCodecReadWriter, udid string, imageType 
 
 // Check if developer mode is enabled through the mobile_image_mounter service
 func IsDevModeEnabled(device ios.DeviceEntry) (bool, error) {
-	conn, err := ios.ConnectToService(device, serviceName)
+	conn, err := connectToImageMounter(device)
 	if err != nil {
 		return false, fmt.Errorf("IsDevModeEnabled: failed connecting to image mounter service with err: %w", err)
 	}

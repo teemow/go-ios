@@ -45,7 +45,7 @@ func NewPersonalizedDeveloperDiskImageMounter(entry ios.DeviceEntry, version *se
 	} else {
 		return PersonalizedDeveloperDiskImageMounter{}, fmt.Errorf("could not get ECID from device")
 	}
-	deviceConn, err := ios.ConnectToService(entry, serviceName)
+	deviceConn, err := connectToImageMounter(entry)
 	if err != nil {
 		return PersonalizedDeveloperDiskImageMounter{}, err
 	}
@@ -188,7 +188,7 @@ func (p PersonalizedDeveloperDiskImageMounter) queryPersonalizationManifest(dmgP
 func (p PersonalizedDeveloperDiskImageMounter) closeAndReconnect() (PersonalizedDeveloperDiskImageMounter, error) {
 	p.deviceConn.Close()
 
-	deviceConn, err := ios.ConnectToService(p.entry, serviceName)
+	deviceConn, err := connectToImageMounter(p.entry)
 	if err != nil {
 		return p, fmt.Errorf("closeAndReconnect: failed to reconnect to %s: %w", serviceName, err)
 	}

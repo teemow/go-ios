@@ -81,3 +81,31 @@ func TestGetProductVersionOfATunnelOnlyDevice(t *testing.T) {
 	assert.Equal(t, "27.2.1", version.String())
 	assert.Equal(t, 61001, <-asked)
 }
+
+// All of a tunnel-only device's lockdown values (the image mounter reads its
+// ECID from them) come from the tunnel's trusted lockdown service too.
+func TestGetValuesPlistOfATunnelOnlyDevice(t *testing.T) {
+	agentPort, asked := shimAgent(t, func(prw PlistCodecReadWriter) {
+		var req map[string]any
+		if err := prw.Read(&req); err != nil {
+			return
+		}
+		if _, keyed := req["Key"]; req["Request"] == "GetValue" && !keyed {
+			_ = prw.Write(map[string]any{"Request": "GetValue", "Value": map[string]any{"ProductVersion": "27.2.1", "UniqueChipID": uint64(0x1234567890)}})
+		}
+		_ = prw.Read(&req) // Goodbye, or EOF
+	})
+	device := DeviceEntry{
+		Address:          "fd00::1",
+		Rsd:              RsdHandshakeResponse{Services: map[string]RsdServiceEntry{"com.apple.mobile.lockdown.remote.trusted": {Port: 61001}}},
+		UserspaceTUN:     true,
+		UserspaceTUNHost: "127.0.0.1",
+		UserspaceTUNPort: agentPort,
+	}
+
+	values, err := GetValuesPlist(device)
+	require.NoError(t, err)
+	assert.Equal(t, uint64(0x1234567890), values["UniqueChipID"])
+	assert.Equal(t, "27.2.1", values["ProductVersion"])
+	assert.Equal(t, 61001, <-asked)
+}
