@@ -34,6 +34,7 @@ func deviceHandshakeWithPort(t *testing.T, port string) *splitStream {
 		"MessageType":              "Handshake",
 		"MessagingProtocolVersion": uint64(7),
 		"Properties": map[string]interface{}{
+			"BootSessionUUID":       "6f1c2a4e-0d1b-4c55-9a3e-2b7f8c9d0e1f",
 			"RemoteXPCVersionFlags": versionFlags,
 			"UniqueDeviceID":        "00000000-0000000000000000",
 		},
@@ -80,6 +81,7 @@ func TestHandshakeAsHostAnnouncesTheHostVersionFlags(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, 53541, response.GetPort("com.apple.coredevice.screencaptureservice"))
+	assert.Equal(t, "6f1c2a4e-0d1b-4c55-9a3e-2b7f8c9d0e1f", response.Properties["BootSessionUUID"])
 
 	// Without the host's flags the device treats it as a legacy peer and traps
 	// when a reply carries a large data object, e.g. a screenshot.

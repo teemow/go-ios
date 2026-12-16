@@ -138,6 +138,9 @@ type RsdServiceEntry struct {
 type RsdHandshakeResponse struct {
 	Udid     string
 	Services map[string]RsdServiceEntry
+	// Properties are the device's handshake properties as it sent them, such
+	// as its UniqueDeviceID, ProductType, OSVersion and BootSessionUUID.
+	Properties map[string]interface{}
 }
 
 // GetService returns the service name for the given port.
@@ -277,10 +280,9 @@ func (s RsdService) handshake(asHost bool) (RsdHandshakeResponse, error) {
 		return RsdHandshakeResponse{}, fmt.Errorf("Handshake: failed to receive handshake response. %w", err)
 	}
 	udid := ""
-	if properties, ok := m["Properties"].(map[string]interface{}); ok {
-		if u, ok := properties["UniqueDeviceID"].(string); ok {
-			udid = u
-		}
+	properties, _ := m["Properties"].(map[string]interface{})
+	if u, ok := properties["UniqueDeviceID"].(string); ok {
+		udid = u
 	}
 	if udid == "" {
 		return RsdHandshakeResponse{}, fmt.Errorf("Handshake: could not read UDID")
@@ -305,8 +307,9 @@ func (s RsdService) handshake(asHost bool) (RsdHandshakeResponse, error) {
 			}
 		}
 		return RsdHandshakeResponse{
-			Services: res,
-			Udid:     udid,
+			Services:   res,
+			Udid:       udid,
+			Properties: properties,
 		}, nil
 	} else {
 		return RsdHandshakeResponse{}, fmt.Errorf("Handshake: unknown response")
